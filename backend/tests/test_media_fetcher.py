@@ -21,8 +21,7 @@ class TestMediaFetcher:
         ]
 
         # 模拟模板目录存在，但无真实模板文件时，应创建 placeholder
-        with patch.object(fetcher, "_search_unsplash", AsyncMock(return_value=None)):
-            assets = await fetcher.fetch(segments)
+        assets = await fetcher.fetch(segments)
 
         assert len(assets) == 1
         assert assets[0].segment_index == 0
@@ -78,9 +77,7 @@ class TestMediaFetcher:
             original_search = fetcher._search_unsplash
             async def mock_search(keywords):
                 # 模拟 Unsplash 搜索成功，返回图片 URL
-                search_mock = MagicMock()
-                search_mock.status_code = 200
-                search_data = {
+                return {
                     "results": [
                         {
                             "urls": {"regular": "https://images.unsplash.com/photo-test"},
@@ -88,9 +85,6 @@ class TestMediaFetcher:
                         }
                     ]
                 }
-                search_mock.json = MagicMock(return_value=search_data)
-                search_mock.raise_for_status = MagicMock()
-                return search_mock
 
             fetcher._search_unsplash = mock_search
 
