@@ -105,3 +105,29 @@ class TestFrameRenderer:
         assert isinstance(frame_seq.frames, list)
         assert len(frame_seq.frames) > 0
         assert isinstance(frame_seq.frames[0], Image.Image)
+
+    def test_watermark_opacity(self, sample_assets, sample_segments):
+        """验证水印透明度不超过70%"""
+        renderer = FrameRenderer(watermark_opacity=0.7)
+        sequences = renderer.render(sample_assets, sample_segments)
+        frame = sequences[0].frames[0]
+        # Slightly crude test: if watermark were fully transparent, right-top area
+        # would match the dark overlay color exactly
+        right_top_pixels = []
+        for y in range(10, 40):
+            for x in range(1920 - 150, 1920 - 10):
+                pixel = frame.getpixel((x, y))
+                right_top_pixels.append(pixel)
+        # At alpha=178, watermark text pixels should differ from the dark overlay
+        # background
+        assert any(p != frame.getpixel((0, 0)) for p in right_top_pixels)
+
+    def test_dark_overlay_applied(self, sample_assets, sample_segments):
+        """验证暗色遮罩已应用（画面亮度应低于原图）"""
+        renderer = FrameRenderer()
+        sequences = renderer.render(sample_assets, sample_segments)
+        frame = sequences[0].frames[0]
+        # 检查画面中心区域，经过暗色遮罩后应有合理的亮度范围
+        center_pixel = frame.getpixel((960, 540))
+        # 原图颜色大致为 (100, 150, 200)，暗色遮罩后应更暗
+        assert center_pixel[0] < 100

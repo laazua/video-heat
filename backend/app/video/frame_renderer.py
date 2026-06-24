@@ -1,5 +1,4 @@
-import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 from PIL import Image, ImageDraw, ImageFont
@@ -27,7 +26,9 @@ class FrameRenderer:
     WATERMARK_TEXT = "🤖 AI生成"
     WATERMARK_MARGIN = (20, 20)
 
-    def __init__(self):
+    def __init__(self, watermark_opacity: float = 0.7):
+        # 强制不超过70%
+        self._watermark_opacity = min(watermark_opacity, 0.7)
         # 尝试加载中文字体，失败则用默认
         self._font_subtitle: Optional[ImageFont.FreeTypeFont] = None
         self._font_watermark: Optional[ImageFont.FreeTypeFont] = None
@@ -180,7 +181,8 @@ class FrameRenderer:
             [x - padding, y - padding, x + text_w + padding, y + text_h + padding],
             fill=(0, 0, 0, 100),
         )
-        # 白色水印，透明度 ~70% (178/255 ≈ 69.8%，严格 ≤70%)
-        draw.text((x, y), text, font=font, fill=(255, 255, 255, 178))
+        # 白色水印，透明度根据配置（严格 ≤70%）
+        alpha = int(255 * self._watermark_opacity)
+        draw.text((x, y), text, font=font, fill=(255, 255, 255, alpha))
 
         return frame
