@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -39,12 +40,12 @@ class MediaFetcher:
         self._unsplash_key = unsplash_key
 
     async def fetch(self, segments: list[SubtitleSegment]) -> list[MediaAsset]:
-        """获取所有字幕段落的配图"""
-        assets: list[MediaAsset] = []
-        for seg in segments:
-            image = await self._fetch_single(seg)
-            assets.append(image)
-        return assets
+        """获取所有字幕段落的配图（并行获取）"""
+        tasks = [self._fetch_single(seg) for seg in segments]
+        results = await asyncio.gather(*tasks)
+        # 按 segment_index 排序保持顺序
+        results.sort(key=lambda x: x.segment_index)
+        return results
 
     async def _fetch_single(self, segment: SubtitleSegment) -> MediaAsset:
         """获取单条字幕的配图"""

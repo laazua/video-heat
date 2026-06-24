@@ -20,7 +20,7 @@ class TestComplianceChecker:
         with patch.object(checker, "_check_duration", return_value=True):
             with patch.object(checker, "_check_resolution", return_value=True):
                 with patch.object(checker, "_check_watermark", return_value=True):
-                    result = checker.check(sample_video, expected_duration=30.0)
+                    result = checker.check(sample_video)
 
         assert result.passed is True
         assert len(result.issues) == 0
@@ -32,7 +32,7 @@ class TestComplianceChecker:
         with patch.object(checker, "_check_duration", return_value=False):
             with patch.object(checker, "_check_resolution", return_value=True):
                 with patch.object(checker, "_check_watermark", return_value=True):
-                    result = checker.check(sample_video, expected_duration=95.0)
+                    result = checker.check(sample_video)
 
         assert result.passed is False
         assert any("duration" in issue.lower() for issue in result.issues)
@@ -44,7 +44,7 @@ class TestComplianceChecker:
         with patch.object(checker, "_check_duration", return_value=True):
             with patch.object(checker, "_check_resolution", return_value=True):
                 with patch.object(checker, "_check_watermark", return_value=False):
-                    result = checker.check(sample_video, expected_duration=30.0)
+                    result = checker.check(sample_video)
 
         assert result.passed is False
         assert any("watermark" in issue.lower() or "AI" in issue for issue in result.issues)

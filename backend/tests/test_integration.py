@@ -28,7 +28,7 @@ async def test_video_generation_integration(tmp_path: Path):
     with patch.object(engine._tts, "generate", AsyncMock(return_value=tmp_path / "tts.mp3")):
         with patch.object(engine._compositor, "compose", AsyncMock(return_value=output_path)):
             result = await engine.generate(
-                "今天天气真好。我们去公园散步。",
+                "今天天气真好。我们去公园散步。然后我们一起看电影。晚上回家做饭吃。周末计划去旅行。今天过得真开心。明天还要出去玩。",
                 output_path,
             )
 
@@ -66,7 +66,7 @@ async def test_video_generation_bgm_fallback(tmp_path: Path):
     with patch.object(engine._tts, "generate", AsyncMock(return_value=tmp_path / "tts.mp3")):
         with patch.object(engine._compositor, "compose", AsyncMock(return_value=output_path)):
             result = await engine.generate(
-                "今日AI圈有大新闻。OpenAI发布了新一代模型。",
+                "今日AI圈有大新闻。OpenAI发布了新一代模型。业界对此反应热烈。各大厂商纷纷跟进。这场技术变革将改变未来。",
                 output_path,
             )
 

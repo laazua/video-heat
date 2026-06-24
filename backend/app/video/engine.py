@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import logging
 import time
@@ -52,6 +53,10 @@ class VideoEngine:
                     f"Estimated duration {total_duration:.1f}s exceeds maximum duration "
                     f"{self.MAX_DURATION}s"
                 )
+            if total_duration < 15:
+                raise ValueError(
+                    f"Estimated duration {total_duration:.1f}s is below minimum duration of 15s"
+                )
 
             # Step 2: 素材获取
             logger.info("Fetching media assets...")
@@ -71,7 +76,7 @@ class VideoEngine:
                 tts_hash = hashlib.md5(seg.text.encode()).hexdigest()[:16]
                 tts_path = tts_dir / f"tts_{seg.index}_{tts_hash}.mp3"
                 if not tts_path.exists():
-                    await self._tts.generate(seg.text, tts_path)
+                    await self._tts_with_retry(seg.text, tts_path)
                 tts_paths.append(tts_path)
 
             # Step 5: 背景音乐
@@ -92,10 +97,7 @@ class VideoEngine:
             )
 
             # Step 7: 合规检查
-            check_result = self._compliance_checker.check(
-                video_path=result,
-                expected_duration=total_duration,
-            )
+            check_result = self._compliance_checker.check(video_path=result)
 
             if not check_result.passed:
                 logger.warning(f"Compliance check failed: {check_result.issues}")
@@ -109,3 +111,20 @@ class VideoEngine:
             duration = time.time() - start_time
             logger.error(f"Video generation failed: {e}")
             raise
+
+    async def _tts_with_retry(self, text: str, output_path: Path) -> Path:
+        """TTS 生成带指数退避重试（1s, 2s, 4s, 8s，最多4次）"""
+        last_exception = None
+        for attempt in range(4):
+            try:
+                return await self._tts.generate(text, output_path)
+            except Exception as e:
+                last_exception = e
+                if attempt < 3:
+                    wait = 2 ** attempt  # 1, 2, 4
+                    logger.warning(
+                        "TTS attempt %d failed, retrying in %ds: %s",
+                        attempt + 1, wait, e,
+                    )
+                    await asyncio.sleep(wait)
+        raise last_exception

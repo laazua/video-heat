@@ -16,19 +16,20 @@ class ComplianceChecker:
     """发布前合规检查器"""
 
     MAX_DURATION = 90  # 秒
+    MIN_DURATION = 15  # 秒
     EXPECTED_WIDTH = 1920
     EXPECTED_HEIGHT = 1080
 
-    def check(self, video_path: Path, expected_duration: float) -> ComplianceResult:
+    def check(self, video_path: Path) -> ComplianceResult:
         """执行所有合规检查"""
         issues: list[str] = []
         checks: dict[str, bool] = {}
 
         # 检查时长
-        duration_ok = self._check_duration(video_path, expected_duration)
+        duration_ok = self._check_duration(video_path)
         checks["duration"] = duration_ok
         if not duration_ok:
-            issues.append(f"Duration {expected_duration:.1f}s exceeds maximum {self.MAX_DURATION}s")
+            issues.append(f"Video duration outside allowed range ({self.MIN_DURATION}s-{self.MAX_DURATION}s)")
 
         # 检查分辨率
         resolution_ok = self._check_resolution(video_path)
@@ -48,10 +49,26 @@ class ComplianceChecker:
             checks=checks,
         )
 
-    def _check_duration(self, video_path: Path, expected_duration: float) -> bool:
-        """检查视频时长是否合规"""
+    def _check_duration(self, video_path: Path) -> bool:
+        """用 ffprobe 检查视频时长是否在允许范围内"""
+        if not video_path.exists():
+            return False
         try:
-            return expected_duration <= self.MAX_DURATION
+            result = subprocess.run(
+                [
+                    "ffprobe", "-v", "error",
+                    "-show_entries", "format=duration",
+                    "-of", "csv=p=0",
+                    str(video_path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if result.returncode != 0 or not result.stdout.strip():
+                return False
+            duration = float(result.stdout.strip())
+            return self.MIN_DURATION <= duration <= self.MAX_DURATION
         except Exception:
             return False
 

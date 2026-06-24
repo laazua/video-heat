@@ -28,7 +28,8 @@ class TestVideoEngine:
 
         engine = VideoEngine(engine_config)
 
-        script = "今天天气真好。我们去公园吧。"
+        # ~18s estimated duration (每字0.25s + 句尾0.3s)
+        script = "今天天气真好。我们去公园散步。然后我们一起看电影。晚上回家做饭吃。周末计划去旅行。今天过得真开心。明天还要出去玩。后天准备去爬山。下周想去海边度假。"
 
         # Mock 所有子模块
         with patch.object(engine, "_tts") as mock_tts:
@@ -53,6 +54,15 @@ class TestVideoEngine:
 
         with pytest.raises(ValueError, match="exceeds maximum duration"):
             await engine.generate(long_script, output_dir / "final.mp4")
+
+    @pytest.mark.asyncio
+    async def test_generate_min_duration_limit(self, engine_config: dict, output_dir: Path):
+        """验证低于 15s 的脚本被拒绝"""
+        engine = VideoEngine(engine_config)
+        short_script = "hi"
+
+        with pytest.raises(ValueError, match="below minimum duration"):
+            await engine.generate(short_script, output_dir / "final.mp4")
 
     @pytest.mark.asyncio
     async def test_engine_initializes_modules(self, engine_config: dict):
