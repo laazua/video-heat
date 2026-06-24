@@ -49,11 +49,10 @@ class BGMEngine:
 
         output_path = audio_path.parent / f"vol_{audio_path.stem}{audio_path.suffix}"
 
-        clip = AudioFileClip(str(audio_path))
-        ratio = target_volume / self._volume if self._volume > 0 else 1.0
-        adjusted = clip.volumex(ratio)
-        adjusted.write_audiofile(str(output_path), logger=None)
-        clip.close()
-        adjusted.close()
+        with AudioFileClip(str(audio_path)) as clip:
+            ratio = target_volume / self._volume if self._volume > 0 else 1.0
+            adjusted = clip.volumex(ratio)
+            adjusted.write_audiofile(str(output_path), logger=None)
+            adjusted.close()
 
         return output_path

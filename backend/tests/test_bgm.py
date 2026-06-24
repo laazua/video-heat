@@ -71,11 +71,13 @@ class TestBGMEngine:
         # 由于没有真实音频文件，这里测试路径生成逻辑
         with patch("moviepy.audio.io.AudioFileClip.AudioFileClip") as MockClip:
             mock_clip_instance = MagicMock()
-            MockClip.return_value = mock_clip_instance
-            mock_clip_instance.volumex.return_value = mock_clip_instance
-            mock_clip_instance.write_audiofile = MagicMock()
+            mock_clip_instance_ctx = MagicMock()
+            mock_clip_instance_ctx.__enter__.return_value = mock_clip_instance_ctx
+            MockClip.return_value = mock_clip_instance_ctx
+            mock_clip_instance_ctx.volumex.return_value = mock_clip_instance_ctx
+            mock_clip_instance_ctx.write_audiofile = MagicMock()
 
             result = engine.adjust_volume(source, 0.5)
             assert result is not None
             assert result != source
-            mock_clip_instance.volumex.assert_called_once_with(0.5 / engine._volume)
+            mock_clip_instance_ctx.volumex.assert_called_once_with(0.5 / engine._volume)
