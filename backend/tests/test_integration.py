@@ -48,13 +48,13 @@ async def test_video_generation_rejects_long_script(tmp_path: Path):
     # 约 400 个 segment 的脚本 → ~420s 超过 90s 限制
     long_script = "测试。" * 400
 
-    with pytest.raises((ValueError, Exception)):
+    with pytest.raises(ValueError, match="exceeds maximum duration"):
         await engine.generate(long_script, tmp_path / "output.mp4")
 
 
 @pytest.mark.asyncio
-async def test_video_generation_with_compliance_and_bgm_fallback(tmp_path: Path):
-    """验证：无音乐目录时 BGM 降级 + 合规检查不阻断流程"""
+async def test_video_generation_bgm_fallback(tmp_path: Path):
+    """验证：无音乐目录时 BGM 降级，流程仍正常完成"""
     config = {
         "cache_dir": str(tmp_path / "cache"),
         "music_dir": str(tmp_path / "nonexistent_music"),
