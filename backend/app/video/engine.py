@@ -9,6 +9,7 @@ from app.video.frame_renderer import FrameRenderer
 from app.video.tts import create_tts_provider, TTSProvider
 from app.video.bgm import BGMEngine, BGMAsset
 from app.video.compositor import Compositor
+from app.video.compliance import ComplianceChecker
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,7 @@ class VideoEngine:
         self._tts: TTSProvider = create_tts_provider(config)
         self._bgm = BGMEngine(music_dir=music_dir)
         self._compositor = Compositor()
+        self._compliance_checker = ComplianceChecker()
 
     async def generate(self, script: str, output_path: Path) -> Path:
         """执行完整视频生成流程"""
@@ -90,9 +92,7 @@ class VideoEngine:
             )
 
             # Step 7: 合规检查
-            from app.video.compliance import ComplianceChecker
-            checker = ComplianceChecker()
-            check_result = checker.check(
+            check_result = self._compliance_checker.check(
                 video_path=result,
                 expected_duration=total_duration,
             )

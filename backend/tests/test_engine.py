@@ -64,6 +64,7 @@ class TestVideoEngine:
         assert engine._tts is not None
         assert engine._bgm is not None
         assert engine._compositor is not None
+        assert engine._compliance_checker is not None
 
     def test_engine_config_defaults(self, tmp_path: Path):
         """验证默认配置"""
