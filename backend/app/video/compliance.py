@@ -1,4 +1,5 @@
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 import json
@@ -49,7 +50,10 @@ class ComplianceChecker:
 
     def _check_duration(self, video_path: Path, expected_duration: float) -> bool:
         """检查视频时长是否合规"""
-        return expected_duration <= self.MAX_DURATION
+        try:
+            return expected_duration <= self.MAX_DURATION
+        except Exception:
+            return False
 
     def _check_resolution(self, video_path: Path) -> bool:
         """用 ffprobe 检查分辨率"""
@@ -84,17 +88,17 @@ class ComplianceChecker:
         """通过FFmpeg提取关键帧检查水印是否存在"""
         if not video_path.exists():
             return False
+        thumb_path = None
         try:
-            # 提取视频中间帧
-            import tempfile
+            # 提取视频第1秒帧作为水印检查样本
             with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
                 thumb_path = Path(f.name)
 
             result = subprocess.run(
                 [
-                    "ffmpeg", "-i", str(video_path),
+                    "ffmpeg", "-ss", "00:00:01",
+                    "-i", str(video_path),
                     "-vframes", "1",
-                    "-ss", "00:00:01",  # 第1秒
                     str(thumb_path),
                     "-y",
                 ],
@@ -103,7 +107,6 @@ class ComplianceChecker:
                 timeout=10,
             )
             if result.returncode != 0:
-                thumb_path.unlink(missing_ok=True)
                 return False
 
             # 检查图片右上角是否有非黑像素（水印）
@@ -114,9 +117,10 @@ class ComplianceChecker:
             pixels = list(sample.getdata())
             # 如果有鲜艳的像素（非纯黑），认为有水印
             has_content = any(sum(p[:3]) > 100 for p in pixels)
-
-            thumb_path.unlink(missing_ok=True)
             return has_content
 
         except Exception:
             return False
+        finally:
+            if thumb_path is not None:
+                thumb_path.unlink(missing_ok=True)
