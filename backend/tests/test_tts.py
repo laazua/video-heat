@@ -86,7 +86,7 @@ class TestCreateTTSProvider:
             "tts_provider": "edge",
             "edge_voice": "zh-CN-YunxiNeural",
         })
-        assert provider._EdgeTTSProvider__voice == "zh-CN-YunxiNeural"
+        assert provider._voice == "zh-CN-YunxiNeural"
 
     def test_default_provider_is_edge(self):
         provider = create_tts_provider({})
