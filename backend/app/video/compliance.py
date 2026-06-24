@@ -1,0 +1,122 @@
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+import json
+
+
+@dataclass
+class ComplianceResult:
+    passed: bool
+    issues: list[str] = field(default_factory=list)
+    checks: dict[str, bool] = field(default_factory=dict)
+
+
+class ComplianceChecker:
+    """发布前合规检查器"""
+
+    MAX_DURATION = 90  # 秒
+    EXPECTED_WIDTH = 1920
+    EXPECTED_HEIGHT = 1080
+
+    def check(self, video_path: Path, expected_duration: float) -> ComplianceResult:
+        """执行所有合规检查"""
+        issues: list[str] = []
+        checks: dict[str, bool] = {}
+
+        # 检查时长
+        duration_ok = self._check_duration(video_path, expected_duration)
+        checks["duration"] = duration_ok
+        if not duration_ok:
+            issues.append(f"Duration {expected_duration:.1f}s exceeds maximum {self.MAX_DURATION}s")
+
+        # 检查分辨率
+        resolution_ok = self._check_resolution(video_path)
+        checks["resolution"] = resolution_ok
+        if not resolution_ok:
+            issues.append(f"Resolution is not {self.EXPECTED_WIDTH}x{self.EXPECTED_HEIGHT}")
+
+        # 检查水印（基于FFmpeg关键帧采样）
+        watermark_ok = self._check_watermark(video_path)
+        checks["watermark"] = watermark_ok
+        if not watermark_ok:
+            issues.append("AI watermark not detected in video frames")
+
+        return ComplianceResult(
+            passed=len(issues) == 0,
+            issues=issues,
+            checks=checks,
+        )
+
+    def _check_duration(self, video_path: Path, expected_duration: float) -> bool:
+        """检查视频时长是否合规"""
+        return expected_duration <= self.MAX_DURATION
+
+    def _check_resolution(self, video_path: Path) -> bool:
+        """用 ffprobe 检查分辨率"""
+        if not video_path.exists():
+            return False
+        try:
+            result = subprocess.run(
+                [
+                    "ffprobe", "-v", "error",
+                    "-select_streams", "v:0",
+                    "-show_entries", "stream=width,height",
+                    "-of", "json",
+                    str(video_path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if result.returncode != 0:
+                return False
+            data = json.loads(result.stdout)
+            streams = data.get("streams", [])
+            if not streams:
+                return False
+            width = streams[0].get("width", 0)
+            height = streams[0].get("height", 0)
+            return width == self.EXPECTED_WIDTH and height == self.EXPECTED_HEIGHT
+        except Exception:
+            return False
+
+    def _check_watermark(self, video_path: Path) -> bool:
+        """通过FFmpeg提取关键帧检查水印是否存在"""
+        if not video_path.exists():
+            return False
+        try:
+            # 提取视频中间帧
+            import tempfile
+            with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
+                thumb_path = Path(f.name)
+
+            result = subprocess.run(
+                [
+                    "ffmpeg", "-i", str(video_path),
+                    "-vframes", "1",
+                    "-ss", "00:00:01",  # 第1秒
+                    str(thumb_path),
+                    "-y",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if result.returncode != 0:
+                thumb_path.unlink(missing_ok=True)
+                return False
+
+            # 检查图片右上角是否有非黑像素（水印）
+            from PIL import Image
+            img = Image.open(thumb_path)
+            # 采样右上角 200x50 区域
+            sample = img.crop((img.width - 200, 0, img.width, 50))
+            pixels = list(sample.getdata())
+            # 如果有鲜艳的像素（非纯黑），认为有水印
+            has_content = any(sum(p[:3]) > 100 for p in pixels)
+
+            thumb_path.unlink(missing_ok=True)
+            return has_content
+
+        except Exception:
+            return False
