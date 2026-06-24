@@ -52,33 +52,39 @@ class Compositor:
         # 2. 创建视频剪辑
         video_clip = ImageSequenceClip(sequence=all_frames_np, fps=fps)
 
-        # 3. 加载 TTS 配音片段
+        # 3. 初始化音频容器
         tts_clips: list[AudioFileClip] = []
-        for audio_path in tts_audio_paths:
-            if audio_path.exists():
-                clip = AudioFileClip(str(audio_path))
-                tts_clips.append(clip)
-
-        # 4. 加载背景音乐
         bgm_clip: AudioFileClip | None = None
-        if bgm.path.exists():
-            bgm_clip = AudioFileClip(str(bgm.path))
-            bgm_clip = bgm_clip.with_duration(video_clip.duration)
-            bgm_clip = bgm_clip.volumex(bgm.volume)
 
-        # 5. 混合音频
-        if tts_clips and bgm_clip:
-            tts_audio = concatenate_audioclips(tts_clips)
-            final_audio = CompositeAudioClip([tts_audio, bgm_clip])
-            video_clip = video_clip.with_audio(final_audio)
-        elif tts_clips:
-            tts_audio = concatenate_audioclips(tts_clips)
-            video_clip = video_clip.with_audio(tts_audio)
-        elif bgm_clip:
-            video_clip = video_clip.with_audio(bgm_clip)
-
-        # 6. 写入文件
         try:
+            # 4. 加载 TTS 配音片段
+            for audio_path in tts_audio_paths:
+                if audio_path.exists():
+                    clip = AudioFileClip(str(audio_path))
+                    tts_clips.append(clip)
+                else:
+                    logger.warning("TTS audio file not found: %s", audio_path)
+
+            # 5. 加载背景音乐
+            if bgm.path.exists():
+                bgm_clip = AudioFileClip(str(bgm.path))
+                bgm_clip = bgm_clip.with_duration(video_clip.duration)
+                bgm_clip = bgm_clip.volumex(bgm.volume)
+            else:
+                logger.warning("BGM file not found: %s, skipping background music", bgm.path)
+
+            # 6. 混合音频
+            if tts_clips and bgm_clip:
+                tts_audio = concatenate_audioclips(tts_clips)
+                final_audio = CompositeAudioClip([tts_audio, bgm_clip])
+                video_clip = video_clip.with_audio(final_audio)
+            elif tts_clips:
+                tts_audio = concatenate_audioclips(tts_clips)
+                video_clip = video_clip.with_audio(tts_audio)
+            elif bgm_clip:
+                video_clip = video_clip.with_audio(bgm_clip)
+
+            # 7. 写入文件
             video_clip.write_videofile(
                 str(output_path),
                 codec=self.CODEC,
@@ -88,7 +94,7 @@ class Compositor:
                 logger=None,
             )
         finally:
-            # 7. 清理资源
+            # 8. 清理资源
             video_clip.close()
             for clip in tts_clips:
                 clip.close()
