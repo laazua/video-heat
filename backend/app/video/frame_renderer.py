@@ -37,6 +37,7 @@ class FrameRenderer:
     def _init_fonts(self):
         """初始化字体"""
         font_paths = [
+            "/usr/share/fonts/google-droid-sans-fonts/DroidSansFallbackFull.ttf",
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
             "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
             "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",

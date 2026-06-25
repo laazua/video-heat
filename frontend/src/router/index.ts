@@ -34,6 +34,12 @@ const router = createRouter({
       component: () => import('@/views/Compliance.vue'),
       meta: { title: '合规检查', icon: 'Checked' },
     },
+    {
+      path: '/pipeline',
+      name: 'Pipeline',
+      component: () => import('@/views/Pipeline.vue'),
+      meta: { title: '流水线', icon: 'VideoCamera' },
+    },
   ],
 })
 

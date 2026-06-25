@@ -3,3 +3,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 video_heat_engine.egg-info/
+
+# 缓存、数据、音乐、输出目录（不纳入版本控制）
+cache/
+data/
+music/
+output/
