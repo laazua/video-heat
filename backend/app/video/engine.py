@@ -84,7 +84,7 @@ class VideoEngine:
             try:
                 bgm = self._bgm.select()
             except FileNotFoundError:
-                bgm = BGMAsset(path=Path("/dev/null"), volume=0.0)
+                bgm = BGMAsset(path=Path("/dev/null/nonexistent"), volume=0.0)
 
             # Step 6: 合成
             logger.info("Composing final video...")
